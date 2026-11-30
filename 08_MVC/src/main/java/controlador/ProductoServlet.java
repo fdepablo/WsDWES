@@ -7,7 +7,6 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import modelo.persistencia.ConexionBDMySQL;
 import modelo.servicio.ProductoServicio;
-import modelo.persistencia.ConexionBDH2;
 import modelo.persistencia.interfaces.ConexionBD;
 import modelo.entidad.Producto;
 
@@ -18,7 +17,7 @@ import java.sql.SQLException;
 // Inicializa el servlet al desplegar la aplicación, sin esperar a la primera petición.
 @WebServlet(value = "/productos/*", loadOnStartup = 1)
 public class ProductoServlet extends HttpServlet {
-    private ProductoServicio servicio;
+    private ProductoServicio productoServicio;
 
     /**
      * Se ejecuta una vez al crear el servlet. Delega en el servicio la
@@ -34,7 +33,7 @@ public class ProductoServlet extends HttpServlet {
             // Para usar MariaDB, cambia el objeto por new ConexionBDMariaDB() y su import.
             ConexionBD baseDatos = new ConexionBDMySQL();
             // El servicio recibe la conexión; el controlador no utiliza el DAO ni ejecuta SQL.
-            servicio = new ProductoServicio(baseDatos);
+            productoServicio = new ProductoServicio(baseDatos);
         } catch (SQLException e) {
             throw new ServletException("No se pudo preparar el catálogo de productos.", e);
         }
@@ -57,7 +56,7 @@ public class ProductoServlet extends HttpServlet {
             String ruta = request.getPathInfo();
             if (ruta == null || "/".equals(ruta)) {
                 // La lista llega a la JSP como atributo de esta petición, no como dato de sesión.
-                request.setAttribute("productos", servicio.listar());
+                request.setAttribute("productos", productoServicio.listar());
                 mostrar(request, response, "listado.jsp");
             } else if ("/nuevo".equals(ruta)) {
                 // "accion" es un atributo para configurar la JSP compartida, no un parámetro recibido.
@@ -67,7 +66,7 @@ public class ProductoServlet extends HttpServlet {
                 Long id = leerId(request, response);
                 // leerId ya ha enviado el error 400 si devuelve null: no continuamos.
                 if (id == null) return;
-                Producto producto = servicio.buscar(id);
+                Producto producto = productoServicio.buscar(id);
                 if (producto == null) {
                     response.sendError(HttpServletResponse.SC_NOT_FOUND);
                     return;
@@ -109,7 +108,7 @@ public class ProductoServlet extends HttpServlet {
                 Long id = leerId(request, response);
                 if (id == null) return;
                 // false significa que no existía una fila con ese ID, no que fallara JDBC.
-                if (!servicio.eliminar(id)) {
+                if (!productoServicio.eliminar(id)) {
                     response.sendError(HttpServletResponse.SC_NOT_FOUND);
                     return;
                 }
@@ -143,9 +142,9 @@ public class ProductoServlet extends HttpServlet {
         try {
             boolean guardado;
             if (edicion) {
-                guardado = servicio.actualizar(id, nombre, textoPrecio);
+                guardado = productoServicio.actualizar(id, nombre, textoPrecio);
             } else {//Si no es edición, es alta
-                servicio.crear(nombre, textoPrecio);
+                productoServicio.crear(nombre, textoPrecio);
                 // crear no devuelve boolean: si termina sin excepción, la inserción se ha realizado.
                 guardado = true;
             }

@@ -12,7 +12,7 @@ import java.util.List;
  * solo el servicio llama al DAO. La conexión se recibe desde el controlador.
  */
 public class ProductoServicio {
-    private final ProductoDAO productos;
+    private final ProductoDAO productoDAO;
 
     /**
      * Prepara la base y crea el DAO con la implementación elegida en el servlet.
@@ -21,17 +21,17 @@ public class ProductoServicio {
      */
     public ProductoServicio(ConexionBD baseDatos) throws SQLException {
         baseDatos.prepararBaseDatos();
-        productos = new ProductoDAO(baseDatos);
+        productoDAO = new ProductoDAO(baseDatos);
     }
 
     /** Devuelve todos los productos para el listado. */
     public List<Producto> listar() throws SQLException {
-        return productos.listar();
+        return productoDAO.listar();
     }
 
     /** Devuelve el producto solicitado o null cuando no existe. */
     public Producto buscar(long id) throws SQLException {
-        return productos.buscar(id);
+        return productoDAO.buscar(id);
     }
 
     /**
@@ -42,7 +42,7 @@ public class ProductoServicio {
      */
     public void crear(String nombre, String textoPrecio) throws SQLException {
         Producto producto = validar(0, nombre, textoPrecio);
-        productos.insertar(producto.getNombre(), producto.getPrecio());
+        productoDAO.insertar(producto.getNombre(), producto.getPrecio());
     }
 
     /**
@@ -54,12 +54,12 @@ public class ProductoServicio {
      */
     public boolean actualizar(long id, String nombre, String textoPrecio) throws SQLException {
         Producto producto = validar(id, nombre, textoPrecio);
-        return productos.actualizar(id, producto.getNombre(), producto.getPrecio());
+        return productoDAO.actualizar(id, producto.getNombre(), producto.getPrecio());
     }
 
     /** Devuelve false si el producto que se quiso borrar ya no existe. */
     public boolean eliminar(long id) throws SQLException {
-        return productos.eliminar(id);
+        return productoDAO.eliminar(id);
     }
 
     /**
