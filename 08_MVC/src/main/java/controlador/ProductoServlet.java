@@ -5,6 +5,7 @@ import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import modelo.persistencia.ConexionBDMySQL;
 import modelo.servicio.ProductoServicio;
 import modelo.persistencia.ConexionBDH2;
 import modelo.persistencia.interfaces.ConexionBD;
@@ -31,7 +32,7 @@ public class ProductoServlet extends HttpServlet {
         System.out.println("08_MVC - Directorio de trabajo: " + System.getProperty("user.dir"));
         try {
             // Para usar MariaDB, cambia el objeto por new ConexionBDMariaDB() y su import.
-            ConexionBD baseDatos = new ConexionBDH2();
+            ConexionBD baseDatos = new ConexionBDMySQL();
             // El servicio recibe la conexión; el controlador no utiliza el DAO ni ejecuta SQL.
             servicio = new ProductoServicio(baseDatos);
         } catch (SQLException e) {
