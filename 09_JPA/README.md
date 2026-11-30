@@ -1,6 +1,6 @@
 # Primeras operaciones con Jakarta Persistence
 
-Este ejemplo permite crear, consultar, modificar y eliminar personas usando **JPA**, sin escribir las sentencias SQL del CRUD. Tiene una demostración de consola (`DemoJpa`) y una versión web con servlet, servicio y JSP. H2 funciona por defecto en archivo; MariaDB de XAMPP es una alternativa.
+Este ejemplo permite crear, consultar, modificar y eliminar personas usando **JPA**, sin escribir las sentencias SQL del CRUD. Tiene una demostración de consola (`DemoJpa`) y una versión web con servlet, DAO y JSP. H2 funciona por defecto en archivo; MariaDB de XAMPP y MySQL son alternativas.
 
 **Recorrido recomendado:** empieza por `DemoJpa` sin Tomcat y sigue las operaciones básicas. Después prueba la aplicación web.
 
@@ -35,7 +35,7 @@ Para comprender el mapeo, podemos partir de estas equivalencias entre la program
 
 La conversión funciona **en ambos sentidos**: al guardar, JPA traslada los datos del objeto a una fila; al consultar, obtiene los datos de las filas y los representa mediante objetos Java.
 
-Estas equivalencias se refieren normalmente a **entidades**, es decir, las clases cuyos objetos queremos guardar en la base de datos. No se aplican a todas las clases del programa, como los servlets o los servicios.
+Estas equivalencias se refieren normalmente a **entidades**, es decir, las clases cuyos objetos queremos guardar en la base de datos. No se aplican a todas las clases del programa, como los servlets o los DAO.
 
 ### Anotaciones de Persona
 
@@ -60,10 +60,10 @@ Algunas anotaciones admiten parámetros: en `@Table(name = "personas")`, el par�
 | --- | --- |
 | `persistence.xml` | Define la entidad, el proveedor y la conexión a la base de datos. Está en `src/main/resources/META-INF`. |
 | `PersonasJPA` | Es el nombre de la unidad de persistencia: identifica la configuración que queremos utilizar. |
-| `EntityManagerFactory` | Crea los `EntityManager`. Se crea una vez al iniciar el programa o servicio y se cierra al finalizar. |
+| `EntityManagerFactory` | Crea los `EntityManager`. Se crea una vez al iniciar la demostración de consola o el DAO de la aplicación web y se cierra al finalizar. |
 | `EntityManager` | Es el gestor de entidades: permite realizar las operaciones de persistencia con ellas. En este ejemplo, se abre uno por operación y se cierra al terminar. |
 
-La factoría a partir de la unidad de persistencia, y se crea con el nombre que figura en `persistence.xml`:
+La factoría se crea con el nombre de la unidad de persistencia que figura en `persistence.xml`:
 
 ```java
 EntityManagerFactory factoria = Persistence.createEntityManagerFactory("PersonasJPA");
@@ -75,7 +75,7 @@ Para realizar una operación, obtenemos un EntityManager:
 EntityManager gestor = factoria.createEntityManager();
 ```
 
-Como norma práctica, **compartimos la factoría, pero no un mismo gestor entre peticiones**. En `PersonaServicio` se puede ver cómo cada método abre y cierra el suyo.
+Como norma práctica, **compartimos la factoría, pero no un mismo gestor entre peticiones**. En `PersonaDAO`, cada método abre y cierra su propio gestor.
 
 
 ### Fichero `persistence.xml`
@@ -188,7 +188,7 @@ try (EntityManager gestor = factoria.createEntityManager()) {
 
 **JPA no exige utilizar exactamente un bloque `finally`**: también podríamos controlar el rollback en un `catch`. Lo importante es finalizar la transacción y cerrar el gestor. Aquí elegimos `finally` para comprobar siempre si queda una transacción activa antes de cerrarlo. La [documentación de Hibernate sobre manejo de excepciones](https://docs.jboss.org/hibernate/orm/current/userguide/html_single/Hibernate_User_Guide.html#exception-handling) explica la necesidad de revertir y cerrar el gestor ante un error de persistencia; la [API de `EntityTransaction`](https://jakarta.ee/specifications/persistence/3.2/apidocs/jakarta.persistence/jakarta/persistence/entitytransaction) detalla `isActive()` y `rollback()`.
 
-La factoría se mantiene mientras se utiliza el programa o servicio; en `DemoJpa` se cierra con `try-with-resources` y en la aplicación web desde `destroy()` del servlet.
+En `DemoJpa`, la factoría se cierra con `try-with-resources`. En la web, `PersonaDAO` mantiene la factoría abierta mientras el servlet está activo. El servlet llama a `PersonaDAO.close()` desde `destroy()`.
 
 ## Estructura relevante
 
@@ -200,7 +200,7 @@ La factoría se mantiene mientras se utiliza el programa o servicio; en `DemoJpa
     ├── java/
     │   ├── modelo/entidad/Persona.java
     │   ├── main/DemoJpa.java
-    │   ├── modelo/servicio/PersonaServicio.java
+    │   ├── modelo/persistencia/PersonaDAO.java
     │   └── controlador/PersonaServlet.java
     ├── resources/META-INF/persistence.xml
     └── webapp/WEB-INF/vistas/{listado,formulario}.jsp
@@ -231,21 +231,21 @@ Antes de pasar a la web, cambia manualmente `create` por `update` en `src/main/r
 
 De esta manera no perderemos los datos cada vez que arranquemos el Tomcat.
 
-Despliega `09_JPA/target/09_JPA-1.0-SNAPSHOT.war` en Tomcat 11 y vamos a `\index.html`.
+Despliega `09_JPA/target/09_JPA-1.0-SNAPSHOT.war` en Tomcat 11 y abre `index.html` desde la raíz de la aplicación.
 
-1. `PersonaServlet` recibe la petición y llama a `PersonaServicio`.
-2. El servicio valida los datos y utiliza JPA para consultar o modificar las personas.
+1. `PersonaServlet` recibe la petición, valida los datos del formulario al guardar y llama directamente a `PersonaDAO`.
+2. `PersonaDAO` concentra el acceso a datos, como `ProductoDAO` en el [ejercicio 08](../08_MVC/README.md). Usa un `EntityManager` y una transacción por operación.
 3. El servlet entrega los datos a las JSP de `WEB-INF/vistas` mediante `forward`.
 4. Tras guardar o eliminar correctamente, redirige al listado para no repetir la escritura al actualizar.
 
-Las JSP muestran los datos con `c:out`. Para editar, el servicio utiliza `find`, setters y una transacción; la web no necesita la demostración adicional de `merge`. La factoría se cierra desde `destroy()` del servlet.
+Las JSP muestran los datos con `c:out`. Para editar, el DAO busca la entidad con `find`, modifica sus campos con setters y confirma los cambios con `commit()`.
 
 Consola y web utilizan la misma base definida en `persistence.xml`. Para compararlas, detén una antes de ejecutar la otra: H2 en archivo puede bloquear el acceso desde otro proceso. Después de modificar `persistence.xml`, reconstruye y vuelve a desplegar el WAR.
 
 ## Cómo comprobar que funciona
 
 1. Ejecuta `DemoJpa`: aparecen dos ID distintos, se consulta y modifica a Ana con ambos enfoques y se elimina a Luis. Al final aparece Ana López, con edad 27 y peso 62.5.
-2. Vuelve a ejecutarlo: aparecen nuevos ID y se conservan los datos anteriores.
+2. Vuelve a ejecutar `DemoJpa` con `create` y comprueba que las tablas se recrean y se pierden los datos anteriores.
 3. En la web, crea una persona, edítala y elimínala comprobando los cambios en el listado.
 4. Actualiza el listado después de guardar: no debe repetirse la inserción.
 5. Reinicia Tomcat y comprueba que las personas que no has eliminado permanecen.
@@ -283,6 +283,25 @@ No es necesario añadir JBoss Logging manualmente al `pom.xml`: ya está declara
 
 3. Ejecuta de nuevo `DemoJpa` y comprueba en phpMyAdmin la tabla y los registros. Usa un usuario local con permisos sobre `dwes_09`. La contraseña se escribe solo en tu copia local de `persistence.xml`: no subas esa modificación a Git.
 
+## Alternativa con MySQL
+
+1. En tu servidor MySQL, ejecuta [sql/mariadb.sql](sql/mariadb.sql) con un usuario que pueda crear la base de datos. La sentencia también es válida en MySQL y crea la base `dwes_09`. Hibernate se encarga de crear la tabla `personas`.
+2. En `src/main/resources/META-INF/persistence.xml`, sustituye las cuatro propiedades JDBC de H2 por las siguientes. Usa el puerto de tu servidor (por defecto 3306) y un usuario local con permisos sobre `dwes_09`.
+
+   ```xml
+   <property name="jakarta.persistence.jdbc.driver" value="com.mysql.cj.jdbc.Driver"/>
+   <property name="jakarta.persistence.jdbc.url" value="jdbc:mysql://localhost:3306/dwes_09"/>
+   <property name="jakarta.persistence.jdbc.user" value="usuario_local"/>
+   <property name="jakarta.persistence.jdbc.password" value="contraseña_local"/>
+   ```
+
+3. Recarga Maven en IntelliJ para incorporar MySQL Connector/J y ejecuta `DemoJpa`. Para probar la web, cambia `create` por `update`, reconstruye el WAR y vuelve a desplegarlo en Tomcat.
+
+Guarda las credenciales únicamente en tu copia local de `persistence.xml`.
+
+
+### Volver a H2
+
 Para volver a H2, restaura en `persistence.xml` las propiedades originales: driver `org.h2.Driver`, URL `jdbc:h2:file:~/wsdwes_09_jpa`, usuario `sa` y contraseña vacía. Cada motor conserva su propia base. Si prefieres otro archivo H2, cambia únicamente el valor de la URL, por ejemplo a `jdbc:h2:file:C:/datos/dwes_09`.
 
 ## Propuestas para practicar
@@ -305,7 +324,7 @@ El programa vuelve a buscar a Ana y cierra ese gestor. La instancia devuelta que
 
 Todas las operaciones usan `begin` y `commit`, incluidas las lecturas. `remove` recibe una entidad gestionada, por eso primero se obtiene mediante `find`.
 
-La consulta `select p from Persona p order by p.id` es **JPQL**: menciona la clase `Persona` y sus propiedades, no la tabla SQL `personas`. Hibernate genera el SQL correspondiente para H2 o MariaDB. El identificador se asigna al guardar porque `id` usa `GenerationType.IDENTITY`.
+La consulta `select p from Persona p order by p.id` es **JPQL**: menciona la clase `Persona` y sus propiedades, no la tabla SQL `personas`. Hibernate genera el SQL correspondiente para H2, MariaDB o MySQL. El identificador se asigna al guardar porque `id` usa `GenerationType.IDENTITY`.
 
 ### Detalles de las operaciones y merge
 

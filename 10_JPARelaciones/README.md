@@ -1,6 +1,6 @@
 # Relaciones unidireccionales con JPA
 
-Este módulo permite aprender a relacionar entidades de una manera simple y de manera unidireccional. H2 funciona por defecto; MariaDB de XAMPP se activa cambiando `persistence.xml`.
+Este módulo permite aprender a relacionar entidades de una manera simple y de manera unidireccional. H2 funciona por defecto. Puedes usar MariaDB de XAMPP o MySQL cambiando `persistence.xml`.
 
 **Recorrido recomendado:** Despues de leer este README, empieza con el paquete `modelo.entidad` para ver las entidades y sus anotaciones, y despues empieza con las demostraciones `_01_DemoUnoAUno`, `_02_DemoUnoAMuchos` y `_03_DemoMuchosAMuchos`. 
 
@@ -298,6 +298,22 @@ Cada demostración abre una factoría con `try-with-resources`, guarda sus datos
    ```
 
 3. Ejecuta cada demostración y, antes de ejecutar la siguiente, comprueba en phpMyAdmin las tablas `clientes`, `datos_bancarios`, `pedidos`, `comerciales` y `clientes_comerciales`. Verifica sus FK siguiendo las comprobaciones anteriores: cada demostración recrea las tablas y utiliza sus propios clientes.
+
+## Alternativa con MySQL
+
+Ejecuta [sql/mariadb.sql](sql/mariadb.sql) en MySQL para crear la base `dwes_10`. El script también es compatible con MySQL. En `src/main/resources/META-INF/persistence.xml`, cambia las cuatro propiedades JDBC:
+
+```xml
+<property name="jakarta.persistence.jdbc.driver" value="com.mysql.cj.jdbc.Driver"/>
+<property name="jakarta.persistence.jdbc.url" value="jdbc:mysql://localhost:3306/dwes_10"/>
+<property name="jakarta.persistence.jdbc.user" value="usuario_local"/>
+<property name="jakarta.persistence.jdbc.password" value="contraseña_local"/>
+```
+
+Ajusta el puerto y usa credenciales locales con permisos sobre `dwes_10`. Recarga Maven y ejecuta una demostración. Con `hibernate.hbm2ddl.auto=create`, cada ejecución recrea las tablas de la práctica y borra sus datos anteriores.
+
+
+### Volver a H2
 
 Para volver a H2 restaura driver `org.h2.Driver`, URL `jdbc:h2:file:~/wsdwes_10_relaciones`, usuario `sa` y contraseña vacía.
 

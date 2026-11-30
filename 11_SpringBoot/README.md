@@ -34,7 +34,7 @@ Un **bean** es un objeto cuya creación y ciclo de vida gestiona el contenedor. 
 
 ### Qué hace Boot al arrancar
 
-`@SpringBootApplication` reúne la configuración de Spring Boot, la **búsqueda de componentes** y la **configuración automática**. Al estar `Aplicacion` en el paquete `springboot`, Spring encuentra las clases anotadas en ese paquete y sus subpaquetes. La configuración automática tiene en cuenta las dependencias presentes; no significa que Boot cree cualquier infraestructura imaginable. Como no hemos añadido un starter web ni dependencias de base de datos, este proyecto no arranca un servidor HTTP ni configura una base.
+`@SpringBootApplication` reúne la configuración de Spring Boot, la **búsqueda de componentes** y la **configuración automática**. Al estar `Aplicacion` en el paquete `springboot`, Spring encuentra las clases anotadas en ese paquete y sus subpaquetes. La configuración automática tiene en cuenta las dependencias presentes; no significa que Boot cree cualquier infraestructura imaginable. Este proyecto se ejecuta por consola y el repositorio guarda los datos en una lista. El POM incluye MySQL Connector/J como dependencia de ejecución, pero el ejemplo no abre conexiones. Para practicar la configuración de MySQL con Spring Data JPA, consulta el [módulo 12](../12_SpringDataJPA/README.md#cambiar-a-mysql-opcional).
 
 Spring reconoce las clases anotadas durante la búsqueda de componentes y crea sus instancias. `PeliculaServicio` recibe el repositorio por su único constructor, sin necesitar `@Autowired`. Para mostrar la otra forma, `DemoConsola` tiene el campo `servicio` anotado con `@Autowired`: Spring crea la instancia y después asigna el bean `PeliculaServicio` a ese campo.
 

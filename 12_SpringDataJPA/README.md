@@ -1,6 +1,6 @@
 # Spring Data JPA con Spring Boot
 
-Este módulo continúa [`11_SpringBoot`](../11_SpringBoot/README.md): conserva el catálogo de películas, el servicio y la demostración por consola, pero sustituye la lista de `PeliculaRepositorio` por H2 y una interfaz Spring Data JPA. MariaDB es una alternativa opcional. Se inspira en `WorkspaceSpring/13_SpringJPAData`, simplificando su configuración para el entorno actual. Los conceptos de entidades y claves ya aparecen en [`09_JPA`](../09_JPA/README.md).
+Este módulo continúa [`11_SpringBoot`](../11_SpringBoot/README.md): conserva el catálogo de películas, el servicio y la demostración por consola, pero sustituye la lista de `PeliculaRepositorio` por H2 y una interfaz Spring Data JPA. MariaDB y MySQL son alternativas opcionales. Se inspira en `WorkspaceSpring/13_SpringJPAData`, simplificando su configuración para el entorno actual. Los conceptos de entidades y claves ya aparecen en [`09_JPA`](../09_JPA/README.md).
 
 ## Qué vas a aprender
 
@@ -9,12 +9,12 @@ Este módulo continúa [`11_SpringBoot`](../11_SpringBoot/README.md): conserva e
 - Declarar una interfaz que extiende `JpaRepository<Pelicula, Long>` y usar su CRUD sin escribir un DAO concreto.
 - Crear consultas mediante el nombre del método y mediante `@Query` con JPQL.
 - Tratar una búsqueda ausente con `Optional` y utilizar el ID que devuelve la base.
-- Usar H2 por defecto y activar MariaDB mediante un perfil de Spring Boot.
+- Usar H2 por defecto y activar MariaDB o MySQL mediante un perfil de Spring Boot.
 - Observar las operaciones SQL durante la demostración.
 
 ## Requisitos y ejecución
 
-Necesitas Java 25, Maven e IntelliJ IDEA; consulta el [README raíz](../README.md). Para la opción predeterminada no hacen falta Tomcat, XAMPP ni una instalación de H2. `spring-boot-starter-data-jpa` reúne Spring Data JPA, Hibernate y la integración JPA; `h2` aporta la base integrada y `mariadb-java-client` permite elegir MariaDB sin cambiar el POM.
+Necesitas Java 25, Maven e IntelliJ IDEA; consulta el [README raíz](../README.md). Para la opción predeterminada no hacen falta Tomcat, XAMPP ni una instalación de H2. `spring-boot-starter-data-jpa` reúne Spring Data JPA, Hibernate y la integración JPA; `h2` aporta la base integrada y `mariadb-java-client` y `mysql-connector-j` incorporan los drivers de MariaDB y MySQL.
 
 Abre el proyecto Maven en IntelliJ y ejecuta `springdatajpa.Aplicacion.main` con JDK 25. Es una aplicación de consola, sin URL que abrir. Primero verás mensajes de arranque y sentencias SQL de Hibernate; después, las líneas encabezadas por `=== Spring Data JPA ===`.
 
@@ -40,6 +40,28 @@ La ejecución normal usa H2. Para probar MariaDB con la instalación local habit
 El perfil carga `application-mariadb.properties`: cambia la URL y el driver JDBC; además usa `ddl-auto=update` para conservar las filas entre ejecuciones. El ejemplo presupone el acceso local habitual de XAMPP (`root` sin contraseña). Si tu instalación usa otros datos de conexión, cambia esas propiedades **solo en tu equipo** y no subas credenciales al repositorio. Para volver a H2, quita el argumento del perfil y reinicia. Las dos bases son independientes.
 
 En MariaDB, la primera ejecución crea las películas de partida y las posteriores las reutilizan por título. Si `Coco` ya cambió a `Familiar`, conserva ese género. La película `Temporal` se crea y se borra para mostrar `deleteById` sin eliminar los datos iniciales. Los IDs proceden de la base y pueden ser distintos en cada instalación; no hay que esperar siempre `1` y `2`.
+
+### Cambiar a MySQL (opcional)
+
+Crea una base de datos de prácticas en MySQL:
+
+```sql
+CREATE DATABASE IF NOT EXISTS dwes_12 CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+```
+
+En `src/main/resources`, crea un archivo local `application-mysql.properties`:
+
+```properties
+spring.datasource.url=jdbc:mysql://localhost:3306/dwes_12
+spring.datasource.driver-class-name=com.mysql.cj.jdbc.Driver
+spring.datasource.username=usuario_local
+spring.datasource.password=contraseña_local
+spring.jpa.hibernate.ddl-auto=update
+```
+
+Ajusta el puerto y las credenciales de un usuario con permisos sobre esa base. Recarga Maven y ejecuta la aplicación con `--spring.profiles.active=mysql` en **Program arguments** de IntelliJ. Para volver a H2, quita ese argumento y reinicia. Guarda las credenciales en tu copia local.
+
+Con `update`, las películas se conservan entre ejecuciones y la demostración reutiliza las de partida por título.
 
 ## Qué aporta cada tecnología
 
@@ -104,12 +126,12 @@ El servicio también devuelve `Optional<Pelicula>` desde `cambiarGenero`: primer
 
 ## Cómo comprobarlo
 
-1. Al arrancar H2, se crean dos películas y se imprimen sus IDs generados. En MariaDB se crean si faltan y, si ya existen, se reutilizan.
+1. Al arrancar H2, se crean dos películas y se imprimen sus IDs generados. En MariaDB y MySQL se crean si faltan y, si ya existen, se reutilizan.
 2. La búsqueda del ID de `Coco` imprime la película tras comprobar `isPresent()`; para el ID `-1`, `isEmpty()` muestra «no existe ninguna película».
 3. La búsqueda de `CO` encuentra `Coco` aunque el texto esté en mayúsculas.
 4. La consulta JPQL por `Ciencia ficción` encuentra `La llegada`.
 5. La modificación devuelve un `Optional` presente y se imprime `Coco` con género `Familiar`. Se crea y borra `Temporal`; el listado final contiene `Coco` y `La llegada`, pero no `Temporal`.
-6. Ejecuta de nuevo: H2 en memoria parte vacía; MariaDB conserva `Coco` y `La llegada` y la demostración no los duplica.
+6. Ejecuta de nuevo: H2 en memoria parte vacía; MariaDB y MySQL conservan `Coco` y `La llegada` y la demostración no los duplica.
 
 Busca en la salida SQL las sentencias `insert`, `select`, `update` y `delete`. El orden y formato exactos de las consultas dependen de Hibernate. Si falla H2, comprueba `spring.datasource.url` y la dependencia descargada. Si falla MariaDB, verifica que XAMPP esté iniciado, exista `dwes_12` y el perfil esté activo.
 

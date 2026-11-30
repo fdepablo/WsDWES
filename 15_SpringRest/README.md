@@ -82,6 +82,28 @@ Primero prueba `GET /rest/mensaje`: devuelve texto plano. Después prueba `GET /
 
 En el alta se ignora cualquier `id` enviado por el cliente y se guarda una entidad nueva. En la modificación manda el ID de la ruta: el cuerpo aporta nombre, apellidos y edad. Para simplificar el ejemplo, el mismo tipo `Persona` sirve como entidad y como representación JSON; en una API mayor convendría separar entidades y objetos de entrada/salida. El controlador comprueba nombre y apellidos no vacíos y edad no negativa; una petición mal formada o con un tipo de dato incompatible también puede producir `400` antes de entrar en el método.
 
+### Cambiar a MySQL (opcional)
+
+Crea una base de datos de prácticas en MySQL:
+
+```sql
+CREATE DATABASE IF NOT EXISTS dwes_15 CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+```
+
+En `src/main/resources`, crea un archivo local `application-mysql.properties`:
+
+```properties
+spring.datasource.url=jdbc:mysql://localhost:3306/dwes_15
+spring.datasource.driver-class-name=com.mysql.cj.jdbc.Driver
+spring.datasource.username=usuario_local
+spring.datasource.password=contraseña_local
+spring.jpa.hibernate.ddl-auto=create-drop
+```
+
+Ajusta el puerto y las credenciales de un usuario con permisos sobre esa base. Recarga Maven y ejecuta la aplicación con `--spring.profiles.active=mysql` en **Program arguments** de IntelliJ. Para volver a H2, quita ese argumento y reinicia. Guarda las credenciales en tu copia local.
+
+Usa una base dedicada a la práctica. Con `create-drop`, Hibernate recrea las tablas al arrancar y las elimina al cerrar. Así, cada inicio carga una sola vez las cinco personas de partida.
+
 ## Rutas y pruebas
 
 | Método y ruta | Resultado esperado |

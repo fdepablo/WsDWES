@@ -38,5 +38,10 @@
             <artifactId>mariadb-java-client</artifactId>
             <version>3.5.10</version>
         </dependency>
+        <dependency>
+            <groupId>com.mysql</groupId>
+            <artifactId>mysql-connector-j</artifactId>
+            <version>26.10.0</version>
+        </dependency>
     </dependencies>
 </project>

@@ -60,6 +60,28 @@ El servicio inyecta `PeliculaRepositorio`. Para listar usa `findAllByOrderByTitu
 
 `application.properties` selecciona una base H2 en memoria y `ddl-auto=create-drop` crea la tabla al arrancar y la elimina al detener la aplicación. Los datos sobreviven a peticiones sucesivas, pero no a un reinicio. Este módulo no configura MariaDB: para estudiar el cambio de base de datos y el perfil correspondiente, consulta [`12_SpringDataJPA`](../12_SpringDataJPA/README.md).
 
+### Cambiar a MySQL (opcional)
+
+Crea una base de datos de prácticas en MySQL:
+
+```sql
+CREATE DATABASE IF NOT EXISTS dwes_13 CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+```
+
+En `src/main/resources`, crea un archivo local `application-mysql.properties`:
+
+```properties
+spring.datasource.url=jdbc:mysql://localhost:3306/dwes_13
+spring.datasource.driver-class-name=com.mysql.cj.jdbc.Driver
+spring.datasource.username=usuario_local
+spring.datasource.password=contraseña_local
+spring.jpa.hibernate.ddl-auto=create-drop
+```
+
+Ajusta el puerto y las credenciales de un usuario con permisos sobre esa base. Recarga Maven y ejecuta la aplicación con `--spring.profiles.active=mysql` en **Program arguments** de IntelliJ. Para volver a H2, quita ese argumento y reinicia. Guarda las credenciales en tu copia local.
+
+Usa una base dedicada a la práctica. Con `create-drop`, Hibernate recrea las tablas al arrancar y las elimina al cerrar.
+
 ### Thymeleaf y el formulario
 
 Las plantillas son HTML en `src/main/resources/templates`, la ubicación predeterminada con el starter de Thymeleaf. El prefijo `th:` identifica atributos que Thymeleaf procesa **en el servidor** antes de enviar la página al navegador. El atributo `xmlns:th` declara ese prefijo en el documento; no es una URL a la que el navegador deba llamar. El texto de ejemplo dentro de algunas etiquetas, como `Ejemplo` en una celda, ayuda a leer el HTML sin procesar y se sustituye al renderizar la vista.

@@ -6,19 +6,19 @@ import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import modelo.entidad.Persona;
-import modelo.servicio.PersonaServicio;
+import modelo.persistencia.PersonaDAO;
 
 import java.io.IOException;
 
-/** Traduce peticiones HTTP en llamadas al servicio y selecciona la JSP. */
+/** Traduce peticiones HTTP en llamadas a PersonaDAO y selecciona la JSP. */
 @WebServlet("/personas/*")
 public class PersonaServlet extends HttpServlet {
-    private PersonaServicio servicio;
+    private PersonaDAO personaDAO;
 
     @Override
     public void init() throws ServletException {
         try {
-            servicio = new PersonaServicio();
+            personaDAO = new PersonaDAO();
         } catch (RuntimeException e) {
             throw new ServletException("No se pudo iniciar JPA.", e);
         }
@@ -26,7 +26,7 @@ public class PersonaServlet extends HttpServlet {
 
     @Override
     public void destroy() {
-        if (servicio != null) servicio.close();
+        if (personaDAO != null) personaDAO.close();
     }
 
     /** GET solo consulta y muestra; no modifica la base de datos. */
@@ -35,7 +35,7 @@ public class PersonaServlet extends HttpServlet {
             throws ServletException, IOException {
         String ruta = request.getPathInfo();
         if (ruta == null || "/".equals(ruta)) {
-            request.setAttribute("personas", servicio.listar());
+            request.setAttribute("personas", personaDAO.listar());
             mostrar(request, response, "listado.jsp");
         } else if ("/nuevo".equals(ruta)) {
             request.setAttribute("accion", "nuevo");
@@ -43,7 +43,7 @@ public class PersonaServlet extends HttpServlet {
         } else if ("/editar".equals(ruta)) {
             Long id = leerId(request, response);
             if (id == null) return;
-            Persona persona = servicio.buscar(id);
+            Persona persona = personaDAO.buscar(id);
             if (persona == null) {
                 response.sendError(HttpServletResponse.SC_NOT_FOUND);
                 return;
@@ -70,7 +70,7 @@ public class PersonaServlet extends HttpServlet {
         } else if ("/eliminar".equals(ruta)) {
             Long id = leerId(request, response);
             if (id == null) return;
-            if (!servicio.eliminar(id)) {
+            if (!personaDAO.eliminar(id)) {
                 response.sendError(HttpServletResponse.SC_NOT_FOUND);
                 return;
             }
@@ -90,14 +90,16 @@ public class PersonaServlet extends HttpServlet {
         String textoPeso = request.getParameter("peso");
         try {
             int edad = Integer.parseInt(textoEdad);
-            double peso = Double.parseDouble(textoPeso);
+            double peso = Double.parseDouble(textoPeso == null ? "" : textoPeso);
+            validar(nombre, edad, peso);
+            String nombreNormalizado = nombre.trim();
             if (edicion) {
-                if (!servicio.actualizar(id, nombre, edad, peso)) {
+                if (!personaDAO.actualizar(id, nombreNormalizado, edad, peso)) {
                     response.sendError(HttpServletResponse.SC_NOT_FOUND);
                     return;
                 }
             } else {
-                servicio.crear(nombre, edad, peso);
+                personaDAO.crear(nombreNormalizado, edad, peso);
             }
             response.sendRedirect(request.getContextPath() + "/personas");
         } catch (IllegalArgumentException e) {
@@ -109,6 +111,13 @@ public class PersonaServlet extends HttpServlet {
             request.setAttribute("edadFormulario", textoEdad);
             request.setAttribute("pesoFormulario", textoPeso);
             mostrar(request, response, "formulario.jsp");
+        }
+    }
+
+    private void validar(String nombre, int edad, double peso) {
+        if (nombre == null || nombre.isBlank() || nombre.trim().length() > 80 || edad < 0 || edad > 150
+                || !Double.isFinite(peso) || peso <= 0) {
+            throw new IllegalArgumentException("Introduce un nombre, una edad entre 0 y 150 y un peso positivo.");
         }
     }
 
