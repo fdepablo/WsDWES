@@ -158,9 +158,9 @@ Va a ver ejemplos de objetos validos en formato JSON
     
 Son ejemplos, pero tenemos infinitas combinaciones entre ellos.
 
-## Ejemplo practico con Java
+## Ejemplo práctico con Java
 
-En este ejemplo vamos a usar unas librerías de Google para hacer la transformación de objeto a JSON (serialización) y de JSON a objeto (deserialización). La librería se llama <b>GSON</b>, aunque hay otras implementaciones en el mercado igual de validas (como Jackson), teniendo todas sus pros y sus contras. En este caso se ha elegido **GSON** por su simplicidad de usar.
+Los paquetes `gson` y `jackson` contienen los mismos cuatro ejemplos. Ambos reutilizan `beans.Persona` para convertir objetos a JSON (serialización) y JSON a objetos (deserialización). Jackson 3 se usa directamente desde Java, igual que Gson.
 
 ## Requisitos y ejecución
 
@@ -170,23 +170,23 @@ Necesitas Java 25 y Maven. Puedes abrir el workspace en IntelliJ IDEA Community 
 mvn -pl 14_JSON -am package
 ```
 
-En IntelliJ, recarga los proyectos Maven antes de ejecutar. Ejecuta los programas en este orden si quieres probar el fichero:
+En IntelliJ, recarga los proyectos Maven antes de ejecutar. Cada paquete contiene las siguientes clases con método `main`. Elige `gson` o `jackson` para ejecutar la serie:
 
-1. `main._01_ObjetoAJson`: imprime el JSON de Harry Potter.
-2. `main._02_JsonAObjeto`: imprime los datos de Montgomery Burns a partir de JSON.
-3. `main._03_ListaObjetosAFichero`: crea `simpson.json` en el directorio de trabajo.
-4. `main._04_FicheroJsonAListaObjetos`: lee ese fichero e imprime cinco personas.
+1. `_01_ObjetoAJsonGson` o `_01_ObjetoAJsonJackson`: imprime el JSON de Harry Potter.
+2. `_02_JsonAObjetoGson` o `_02_JsonAObjetoJackson`: imprime los datos de Montgomery Burns a partir de JSON.
+3. `_03_ListaObjetosAFicheroGson` o `_03_ListaObjetosAFicheroJackson`: crea `simpson.json` en el directorio de trabajo.
+4. `_04_FicheroJsonAListaObjetosGson` o `_04_FicheroJsonAListaObjetosJackson`: lee ese fichero e imprime cinco personas.
 
-Los programas 3 y 4 deben usar el mismo directorio de trabajo. En IntelliJ, comprueba el campo «Working directory» de ambas configuraciones. El fichero generado es un resultado de la ejecución y no se versiona.
+Los programas 03 y 04 deben usar el mismo directorio de trabajo. En IntelliJ, comprueba el campo «Working directory» de ambas configuraciones.
 
 ## Estructura y explicación guiada
 
 - `src/main/java/beans/Persona.java`: clase cuyos atributos se convierten en claves JSON.
-- `src/main/java/main/_01_ObjetoAJson.java` y `_02_JsonAObjeto.java`: conversión en memoria.
-- `src/main/java/main/_03_ListaObjetosAFichero.java` y `_04_FicheroJsonAListaObjetos.java`: escritura y lectura de una lista mediante `Files`, con UTF-8 explícito.
+- Ejemplos 1 y 2 de cada paquete: conversión en memoria.
+- Ejemplos 3 y 4 de cada paquete: escritura y lectura de una lista mediante `Files`, con UTF-8 explícito.
 - `src/main/resources/01_JSON.json`: ejemplo de sintaxis JSON para explorar; no representa la clase `Persona` de los programas.
 
-La dependencia de Gson está declarada en `pom.xml`. Maven la descarga y la añade al classpath, por lo que no hay que incorporar un JAR al repositorio.
+El `pom.xml` declara Gson y Jackson Databind. Gson usa `toJson` y `fromJson`. Jackson usa `JsonMapper` con `writeValueAsString` y `readValue`. Al leer listas, `TypeToken<List<Persona>>` en Gson y `TypeReference<List<Persona>>` en Jackson indican el tipo de sus elementos.
 
 ## Errores frecuentes
 
@@ -198,7 +198,7 @@ La dependencia de Gson está declarada en `pom.xml`. Maven la descarga y la aña
 ## Para practicar
 
 1. Añade una sexta persona, ejecuta los programas 3 y 4 y comprueba que aparece en el fichero y en la consola.
-2. Da formato al JSON con `GsonBuilder().setPrettyPrinting()` y comprueba que el programa 4 también lee varias líneas.
+2. Da formato al JSON con `GsonBuilder().setPrettyPrinting()` o con `mapper.writerWithDefaultPrettyPrinter()` en Jackson y comprueba que el programa 4 también lee varias líneas.
 3. Modifica el JSON de entrada del programa 2 y observa qué ocurre cuando falta un atributo.
 
 ## Conversores de XML a JSON y viceversa

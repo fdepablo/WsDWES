@@ -1,13 +1,13 @@
-package main;
+package gson;
 
 import com.google.gson.Gson;
 
 import beans.Persona;
 
-public class _02_JsonAObjeto {
+public class _02_JsonAObjetoGson {
 	public static void main(String[] args) {
 		String personaJson = "{\"idPersona\":5,\"nombre\":\"Montgomery\",\"apellido\":\"Burns\",\"edad\":80}";
-		
+
 		// Gson relaciona las claves del JSON con los atributos de Persona.
 		Gson gson = new Gson();
 		Persona persona = gson.fromJson(personaJson, Persona.class);
