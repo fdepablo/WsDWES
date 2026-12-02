@@ -143,7 +143,7 @@ public class ProductoServlet extends HttpServlet {
             boolean guardado;
             if (edicion) {
                 guardado = productoServicio.actualizar(id, nombre, textoPrecio);
-            } else {//Si no es edición, es alta
+            } else {//Si no es edición, es alta (nuevo)
                 productoServicio.crear(nombre, textoPrecio);
                 // crear no devuelve boolean: si termina sin excepción, la inserción se ha realizado.
                 guardado = true;
@@ -162,6 +162,10 @@ public class ProductoServlet extends HttpServlet {
             request.setAttribute("accion", edicion ? "editar" : "nuevo");
             if (edicion) request.setAttribute("idFormulario", id);
             // forward conserva estos atributos; redirect los perdería al crear otra petición.
+            mostrar(request, response, "alta_editar.jsp");
+            return;
+        } catch (SQLException e) {
+            request.setAttribute("error", e.getMessage());
             mostrar(request, response, "alta_editar.jsp");
             return;
         }

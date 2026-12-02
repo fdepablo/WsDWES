@@ -42,7 +42,7 @@ public class ProductoServicio {
      */
     public void crear(String nombre, String textoPrecio) throws SQLException {
         Producto producto = validar(0, nombre, textoPrecio);
-        productoDAO.insertar(producto.getNombre(), producto.getPrecio());
+        productoDAO.insertar(producto);
     }
 
     /**

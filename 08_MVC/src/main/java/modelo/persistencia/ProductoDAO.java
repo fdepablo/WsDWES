@@ -60,12 +60,12 @@ public class ProductoDAO {
      *
      * @throws SQLException si falla la inserción
      */
-    public void insertar(String nombre, Double precio) throws SQLException {
+    public void insertar(Producto producto) throws SQLException {
         String sql = "INSERT INTO productos (nombre, precio) VALUES (?, ?)";
         try (Connection conexion = baseDatos.abrir();
              PreparedStatement sentencia = conexion.prepareStatement(sql)) {
-            sentencia.setString(1, nombre);
-            sentencia.setDouble(2, precio);
+            sentencia.setString(1, producto.getNombre());
+            sentencia.setDouble(2, producto.getPrecio());
             sentencia.executeUpdate();
         }
     }
