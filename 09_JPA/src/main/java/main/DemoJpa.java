@@ -11,7 +11,10 @@ import java.util.List;
 /** Ejecuta el CRUD y compara dos formas de modificar una entidad con JPA. */
 public class DemoJpa {
     public static void main(String[] args) {
-        try (EntityManagerFactory factoria = Persistence.createEntityManagerFactory("PersonasJPA")) {
+        // Lo primero es crear la factoria de conexión a partir de una unidad de persistencia
+        try (EntityManagerFactory factoria =
+                     Persistence.createEntityManagerFactory("PersonasJPA")) {
+
             Long idAna = crear(factoria, new Persona("Ana", 25, 62.5));
             Long idLuis = crear(factoria, new Persona("Luis", 31, 78.0));
             System.out.println("Creada Ana con ID " + idAna + "; Luis con ID " + idLuis);
@@ -42,6 +45,7 @@ public class DemoJpa {
                 transaccion.begin();
                 gestor.persist(persona);
                 transaccion.commit();
+                //Nótese que cuando hacemos commit el EM rellena el ID
                 return persona.getId();
             } finally {
                 if (transaccion.isActive()) transaccion.rollback();
