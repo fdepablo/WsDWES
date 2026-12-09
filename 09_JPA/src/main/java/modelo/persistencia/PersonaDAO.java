@@ -9,7 +9,7 @@ import modelo.entidad.Persona;
 import java.util.List;
 
 /** Encapsula el acceso a los datos de Persona mediante JPA. */
-public class PersonaDAO implements AutoCloseable {
+public class PersonaDAO {
     private final EntityManagerFactory factoria = Persistence.createEntityManagerFactory("PersonasJPA");
 
     /** Cada operación abre su propio EntityManager a partir de la factoría compartida. */
@@ -98,7 +98,7 @@ public class PersonaDAO implements AutoCloseable {
         }
     }
 
-    @Override
+    /** Cierra la factoría cuando el servlet llama a este método desde destroy(). */
     public void close() {
         factoria.close();
     }

@@ -188,7 +188,7 @@ try (EntityManager gestor = factoria.createEntityManager()) {
 
 **JPA no exige utilizar exactamente un bloque `finally`**: también podríamos controlar el rollback en un `catch`. Lo importante es finalizar la transacción y cerrar el gestor. Aquí elegimos `finally` para comprobar siempre si queda una transacción activa antes de cerrarlo. La [documentación de Hibernate sobre manejo de excepciones](https://docs.jboss.org/hibernate/orm/current/userguide/html_single/Hibernate_User_Guide.html#exception-handling) explica la necesidad de revertir y cerrar el gestor ante un error de persistencia; la [API de `EntityTransaction`](https://jakarta.ee/specifications/persistence/3.2/apidocs/jakarta.persistence/jakarta/persistence/entitytransaction) detalla `isActive()` y `rollback()`.
 
-En `DemoJpa`, la factoría se cierra con `try-with-resources`. En la web, `PersonaDAO` mantiene la factoría abierta mientras el servlet está activo. El servlet llama a `PersonaDAO.close()` desde `destroy()`.
+En `DemoJpa`, la factoría se cierra con `try-with-resources`. En la web, `PersonaDAO` mantiene la factoría abierta mientras el servlet está activo. Cuando Tomcat retira el servlet, llama a `PersonaServlet.destroy()`. Este método llama a `PersonaDAO.close()`, que cierra la factoría de JPA.
 
 ## Estructura relevante
 
@@ -233,8 +233,10 @@ De esta manera no perderemos los datos cada vez que arranquemos el Tomcat.
 
 Despliega `09_JPA/target/09_JPA-1.0-SNAPSHOT.war` en Tomcat 11 y abre `index.html` desde la raíz de la aplicación.
 
+La versión web sigue la estructura MVC del [ejercicio 08](../08_MVC/README.md). Un servlet controla las rutas del CRUD, el DAO accede a los datos y las JSP muestran el listado y el formulario. En el 09, el servlet valida el formulario y llama directamente al DAO, sin capa de servicio. El DAO usa JPA para acceder a la base de datos.
+
 1. `PersonaServlet` recibe la petición, valida los datos del formulario al guardar y llama directamente a `PersonaDAO`.
-2. `PersonaDAO` concentra el acceso a datos, como `ProductoDAO` en el [ejercicio 08](../08_MVC/README.md). Usa un `EntityManager` y una transacción por operación.
+2. `PersonaDAO` usa un `EntityManager` y una transacción por operación.
 3. El servlet entrega los datos a las JSP de `WEB-INF/vistas` mediante `forward`.
 4. Tras guardar o eliminar correctamente, redirige al listado para no repetir la escritura al actualizar.
 
